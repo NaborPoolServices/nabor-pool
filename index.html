@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nabor Pool Services</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;700&display=swap">
+<style>
+/* Layout: calendario de pared arriba, notas del día debajo como hojitas */
+:root{
+  --bg:#eef6f7; --card:#ffffff; --fg:#0b2a33; --muted:#4f6b74; --line:#cfe2e6;
+  --accent:#0a6c8f; --on-accent:#ffffff; --note:#fff6c7; --note-line:#ead98a;
+  --paid:#1b7f4c; --paid-fg:#ffffff; --done:#cfe6fb; --done-fg:#0b456f; --plan:#ffe3a8; --plan-fg:#6b4300;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#07181e; --card:#0e262f; --fg:#e4f3f5; --muted:#a3c0c7; --line:#1e424e;
+  --accent:#55c3df; --on-accent:#04222c; --note:#353216; --note-line:#625b25;
+  --paid:#4fd18f; --paid-fg:#04261a; --done:#154666; --done-fg:#d3ecff; --plan:#5e4310; --plan-fg:#ffe6b0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#07181e; --card:#0e262f; --fg:#e4f3f5; --muted:#a3c0c7; --line:#1e424e;
+  --accent:#55c3df; --on-accent:#04222c; --note:#353216; --note-line:#625b25;
+  --paid:#4fd18f; --paid-fg:#04261a; --done:#154666; --done-fg:#d3ecff; --plan:#5e4310; --plan-fg:#ffe6b0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.45 var(--body)}
+.wrap{max-width:620px;margin:0 auto;padding-block:16px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:1.5rem;font-weight:800}
+h2{font-size:1.15rem}
+h2::first-letter,h3.dia::first-letter{text-transform:uppercase}
+h3{font-size:1.05rem}
+p{margin:0}
+.muted{color:var(--muted);font-size:.9rem}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;font-weight:500}
+button:disabled{opacity:.55;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+button.big{width:100%;padding:13px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav{display:flex;flex-wrap:wrap;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+nav button{flex:1 0 auto;border:0;background:none;color:var(--muted);padding:10px 5px;font-size:.84rem}
+nav button[aria-selected="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
+main,.list{display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow{text-align:center;font-size:.75rem;font-weight:700;color:var(--muted)}
+.day{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;min-height:64px;padding:3px 2px;border-radius:8px;min-width:0;border-color:var(--line);background:none}
+.day b{font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+.day.today b{background:var(--accent);color:var(--on-accent);border-radius:99px;width:1.7em;align-self:center}
+.day[aria-pressed="true"]{border:2px solid var(--accent);background:var(--bg)}
+.tag{font-size:.66rem;line-height:1.5;border-radius:4px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent}
+.done{background:var(--done);color:var(--done-fg)}
+.plan{background:var(--plan);color:var(--plan-fg)}
+.paid{background:var(--paid);color:var(--paid-fg)}
+.pay{flex-direction:row;align-items:center;gap:10px;cursor:pointer;align-self:flex-start;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px}
+.pay:has(input:checked){background:var(--paid);color:var(--paid-fg);border-color:var(--paid)}
+input.box{appearance:none;flex:none;width:28px;height:28px;margin:0;padding:0;border:2px solid var(--muted);border-radius:7px;background:var(--card);display:grid;place-content:center;cursor:pointer}
+input.box:checked{background:var(--paid);border-color:var(--paid)}
+.pay input.box:checked{border-color:var(--paid-fg)}
+input.box:checked::after{content:"✓";color:var(--paid-fg);font-weight:800;font-size:1.15rem;line-height:1}
+.record{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.visit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.visit p::first-letter{text-transform:uppercase}
+.day.allpaid,.day.allpaid[aria-pressed="true"]{background:var(--paid);border-color:var(--paid);color:var(--paid-fg)}
+.day.allpaid[aria-pressed="true"]{border:3px solid var(--fg)}
+.day.allpaid .tag{background:none;color:var(--paid-fg)}
+.day.allpaid.today b{background:var(--paid-fg);color:var(--paid)}
+.legend{justify-content:center;font-size:.75rem}
+.legend .tag{font-size:.75rem;padding:0 8px}
+.note{background:var(--note);border:1px solid var(--note-line);border-radius:4px 4px 16px 4px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0;overflow-wrap:anywhere}
+.note .tag,.pill{font-size:.78rem;font-weight:700;padding:2px 9px;border-radius:99px;overflow:visible}
+.text{white-space:pre-wrap}
+.remember{border-top:1px dashed var(--note-line);padding-top:8px;font-size:.9rem}
+.wa{display:inline-block;text-decoration:none;background:#25d366;color:#06301a;border-radius:10px;padding:9px 14px;font-weight:700;align-self:flex-start}
+summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px}
+summary::-webkit-details-marker{display:none}
+.mas{color:var(--muted);font-size:.82rem}
+.mas::after{content:" ▾"}
+details[open] .mas::after{content:" ▴"}
+.extra{display:flex;flex-direction:column;gap:8px;padding-top:8px}
+.acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acciones>*{display:flex;align-items:center;justify-content:center;text-align:center;align-self:stretch;min-height:52px;font-weight:700}
+.acciones button[aria-pressed="true"].si-hecha{background:var(--done);color:var(--done-fg);border-color:var(--done-fg)}
+.acciones button[aria-pressed="true"].si-paga{background:var(--paid);color:var(--paid-fg);border-color:var(--paid)}
+.acciones>.ancho{grid-column:1/-1}
+.mapa{text-decoration:none;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px}
+.resumen{font-weight:700;font-size:1.1rem}
+.fold>summary{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;min-height:44px}
+.fold>summary::before{content:"▸";font-size:1.4rem;line-height:1;color:var(--accent);transition:transform .15s}
+.fold[open]>summary::before{transform:rotate(90deg)}
+.fold .fold{border-top:1px solid var(--line);padding-top:6px}
+.fold .fold .fold{margin-left:18px}
+.fold h4{margin:0;font-size:1rem}
+.fold h4::first-letter{text-transform:uppercase}
+.tareas{display:flex;flex-direction:column;gap:6px;border:0;padding:0;margin:0}
+.tareas legend{font-weight:700;font-size:.9rem;padding:0 0 6px}
+.tareas .check{border-radius:10px;min-height:44px;font-size:1rem}
+.tareas .check input{width:22px;height:22px;flex:none}
+.empty{text-align:center;color:var(--muted);padding:8px}
+.banner{border:1.5px solid var(--line);background:var(--plan);color:var(--plan-fg);border-radius:10px;padding:8px 12px;font-size:.9rem}
+dialog{width:min(480px,calc(100% - 24px));max-height:90%;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--fg);padding:0}
+dialog::backdrop{background:rgba(2,20,28,.6)}
+form{padding:18px;display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:700;min-width:0}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:10px;font-weight:400;font-size:1rem}
+textarea{min-height:110px;resize:vertical}
+.check{flex-direction:row;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:8px 14px;cursor:pointer}
+.check input{width:auto;margin:0;accent-color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:.9rem;width:max-content;max-width:calc(100% - 32px);z-index:20}
+[hidden]{display:none!important}
+body{margin:0;padding-top:env(safe-area-inset-top,0px)}
+.entrar{text-align:center;align-items:center;padding:24px 8px}
+form.reporte{padding:8px 0 0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>Nabor Pool Services</h1>
+  <div class="banner" id="banner" hidden></div>
+  <nav role="tablist" id="menu" hidden>
+    <button role="tab" data-v="hoy">Hoy</button>
+    <button role="tab" data-v="calendario">Calendario</button>
+    <button role="tab" data-v="deben">Me deben</button>
+    <button role="tab" data-v="clientes">Clientes</button>
+    <button role="tab" data-v="registro">Registro</button>
+    <button role="tab" data-v="equipo">Equipo</button>
+  </nav>
+  <main id="main"><p class="muted">Cargando…</p></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script>
+/* Estos datos identifican el proyecto; la protección está en las reglas de Firestore. */
+const CONFIG = {
+  apiKey: "AIzaSyCaB_O3lsuSdntpTkLgzK2Jlg9IfubemLs",
+  authDomain: "nabor-pool-services.firebaseapp.com",
+  projectId: "nabor-pool-services",
+  storageBucket: "nabor-pool-services.firebasestorage.app",
+  messagingSenderId: "262364000082",
+  appId: "1:262364000082:web:86e7ccdb5a850a2f47148b"
+};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$"+(Number(n)||0).toLocaleString("es-MX",{maximumFractionDigits:2});
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse = s => { const [y,m,d] = String(s).split("-").map(Number); return new Date(y,m-1,d); };
+const fecha = s => parse(s).toLocaleDateString("es-MX",{weekday:"long",day:"numeric",month:"long"});
+const hoy = () => iso(new Date());
+
+let db = null, piscinas = [], limpiezas = [], ruta = [], equipo = [], reportes = [], yo = null, rol = "";
+let listo = {p:false,l:false}, vista = "hoy", busca = "", dia = hoy(), mes = hoy().slice(0,7), filtroC = "", filtroP = "";
+const abiertos = new Set();
+
+function toast(t){ const e=$("#toast"); ($("#dlg").open?$("#dlg"):document.body).appendChild(e); e.textContent=t; e.hidden=false; clearTimeout(toast.t); toast.t=setTimeout(()=>e.hidden=true,3500); }
+
+async function guardar(accion, ok, luego){
+  try{ await accion(); luego?.(); toast(ok); return true; }
+  catch(e){
+    toast(e && e.code==="resource-exhausted" ? "Se llegó al límite gratuito de hoy. Inténtalo mañana."
+      : e && e.code==="permission-denied" ? "No tienes permiso para guardar esto."
+      : "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.");
+    return false;
+  }
+}
+
+const piscina = id => piscinas.find(p=>p.id===id);
+const nombreDe = l => piscina(l.piscinaId)?.cliente || l.cliente || "Sin nombre";
+const hecha = l => l.hecha !== false;
+const porNombre = () => [...piscinas].sort((a,b)=>a.cliente.localeCompare(b.cliente,"es"));
+
+const diaSemana = f => parse(f).toLocaleDateString("es-MX",{weekday:"long"});
+const plural = d => d.endsWith("s")?d:d+"s";
+const repite = p => p&&p.inicio ? Number(p.repite)||0 : 0;
+const fraseRepite = (n,f) => n===7?`todos los ${plural(diaSemana(f))}`:`cada 2 semanas en ${diaSemana(f)}`;
+const sumar = (f,n) => { const d=parse(f); d.setDate(d.getDate()+n); return iso(d); };
+
+/* visitas que tocan por repetición y todavía no tienen registro propio */
+function turnos(p,desde,hasta){
+  const paso=repite(p), out=[]; if(!paso) return out;
+  for(let f=p.inicio,i=0; f<=hasta&&i<1000; f=sumar(f,paso),i++){
+    if(f<desde || limpiezas.some(l=>l.piscinaId===p.id&&(l.fecha===f||l.turno===f))) continue;
+    out.push({id:p.id+"_"+f,virtual:true,piscinaId:p.id,cliente:p.cliente,fecha:f,turno:f,notas:"",monto:p.precio??null,hecha:false,pagado:false});
+  }
+  return out;
+}
+const visitas = (desde,hasta) => [...limpiezas.filter(l=>l.fecha>=desde&&l.fecha<=hasta),...piscinas.flatMap(p=>turnos(p,desde,hasta))];
+function buscar(id){
+  const real=limpiezas.find(l=>l.id===id); if(real||!id) return real;
+  const i=id.lastIndexOf("_"), f=id.slice(i+1), p=piscina(id.slice(0,i));
+  return p?turnos(p,f,f)[0]:undefined;
+}
+const estado = l => l.pagado?["paid","✓ Pagada"]:hecha(l)?["done","Hecha"]:["plan",l.fecha<hoy()?"Sin marcar":"Programada"];
+const casilla = l => `<input type="checkbox" class="box" id="pg_${esc(l.id)}" data-pago="${esc(l.id)}" ${l.pagado?"checked":""} aria-label="Pagado: ${esc(nombreDe(l))}, ${esc(fecha(l.fecha))}">`;
+
+/* WhatsApp: abre el chat con el mensaje escrito; sin teléfono, WhatsApp deja elegir el contacto */
+function enlaceWa(p,texto){
+  const t=String(p?.telefono||"").trim(); let n=t.replace(/\D/g,"");
+  if(!t.startsWith("+")){ if(n.length===10) n="52"+n; }
+  if(n.length===13&&n.startsWith("521")) n="52"+n.slice(3);
+  return "https://wa.me/"+(n.length>=10?n:"")+(texto?"?text="+encodeURIComponent(texto):"");
+}
+const boton = (p,texto,rotulo) => `<a class="wa" href="${esc(enlaceWa(p,texto))}" target="_blank" rel="noopener">${rotulo}</a>`;
+function waVisita(l){
+  const p=piscina(l.piscinaId), saludo=`Hola ${nombreDe(l)}, `;
+  if(l.pagado) return "";
+  if(hecha(l)) return boton(p,saludo+`ya quedó la limpieza de su piscina del ${fecha(l.fecha)}.${l.monto?` El total es ${money(l.monto)}.`:" Queda pendiente el pago."} ¡Gracias!`,"Cobrar por WhatsApp");
+  if(l.fecha>=hoy()) return boton(p,saludo+`le aviso que la limpieza de su piscina es ${l.fecha===hoy()?"hoy":"el"} ${fecha(l.fecha)}. ¡Gracias!`,"Avisar por WhatsApp");
+  return "";
+}
+const waCamino = l => l.fecha===hoy()&&!hecha(l) ? boton(piscina(l.piscinaId),`Hola ${nombreDe(l)}, le aviso que en media hora o menos llegaré a darle mantenimiento a su piscina. ¡Gracias!`,"Voy en camino (30 min)") : "";
+function waDeuda(g){
+  const d=g.lista.filter(l=>hecha(l)&&!l.pagado).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  if(!d.length) return "";
+  const total=d.reduce((s,l)=>s+(Number(l.monto)||0),0);
+  const completo=d.every(l=>Number(l.monto)>0);
+  return boton(g.p,`Hola ${g.nombre}, tiene pendiente el pago${total&&completo?` de ${money(total)}`:""} por la limpieza de su piscina: ${d.map(l=>fecha(l.fecha)).join("; ")}. ¡Gracias!`,"Cobrar pendiente por WhatsApp");
+}
+
+/* tareas del reporte de trabajo */
+const TAREAS = ["Cepillar paredes","Aspirar el fondo","Sacar hojas con la red","Limpiar canastillas","Poner cloro o tabletas","Aplicar otros químicos","Revisar la bomba","Rellenar agua"];
+const tareasDe = l => Array.isArray(l?.tareas)?l.tareas:[];
+const casillas = marcadas => [...TAREAS,...marcadas.filter(t=>!TAREAS.includes(t))].map(t=>`<label class="check"><input type="checkbox" name="tarea" value="${esc(t)}" ${marcadas.includes(t)?"checked":""}>${esc(t)}</label>`).join("");
+function formReporte(id){
+  const l=buscar(id); if(!l) return;
+  abrir(`<h2>Reporte: ${esc(nombreDe(l))}</h2><p class="muted">${esc(fecha(l.fecha))}${l.reportadoPor?" · Reportó "+esc(l.reportadoPor):""}</p>
+  <fieldset class="tareas"><legend>¿Qué se le hizo?</legend>${casillas(tareasDe(l))}</fieldset>
+  ${area("Comentario","reporte",l.reporte,"Ej. La bomba hace ruido")}${pie(false)}`,
+  async fd=>{
+    const x=buscar(id)||l, tareas=fd.getAll("tarea"), reporte=fd.get("reporte").trim();
+    await ref("limpiezas",x.id).set({...cuerpo(x),tareas,reporte,hecha:hecha(x)||(tareas.length>0&&x.fecha<=hoy()),creada:x.creada||Date.now()});
+  });
+}
+
+const plegable = (clave,cabeza,cuerpoHtml) => cuerpoHtml.trim()
+  ? `<details data-det="${esc(clave)}" ${abiertos.has(clave)?"open":""}><summary id="s_${esc(clave)}">${cabeza}<span class="mas">Ver notas y detalles</span></summary><div class="extra">${cuerpoHtml}</div></details>` : cabeza;
+const cabecera = l => { const [clase,texto]=estado(l); return `<div class="row between"><h3>${numero(l.piscinaId)}${esc(nombreDe(l))}</h3><span class="tag ${clase}">${texto}</span></div>`; };
+function detalles(l){
+  const p=piscina(l.piscinaId);
+  const antes=[l.ph!=null&&"pH "+l.ph, l.cloro!=null&&"Cloro "+l.cloro, l.alcalinidad!=null&&"Alcalinidad "+l.alcalinidad, l.productos&&"Productos: "+l.productos].filter(Boolean);
+  return `${repite(p)?`<p class="muted">Se repite ${esc(fraseRepite(repite(p),p.inicio))}</p>`:""}
+    ${l.notas?`<p class="text">${esc(l.notas)}</p>`:""}
+    ${tareasDe(l).length?`<div><p><b>Se hizo:</b></p>${tareasDe(l).map(t=>`<p>✓ ${esc(t)}</p>`).join("")}</div>`:""}
+    ${l.reporte?`<p class="text"><b>Comentario:</b> ${esc(l.reporte)}</p>`:""}
+    ${l.reportadoPor?`<p class="muted">Reportó ${esc(l.reportadoPor)}</p>`:""}
+    ${antes.length?`<p class="muted">${antes.map(esc).join(" · ")}</p>`:""}
+    ${p&&(p.direccion||p.notas)?`<div class="remember">${p.direccion?`<p>${esc(p.direccion)}</p>`:""}${p.notas?`<p><b>Recuerda:</b> ${esc(p.notas)}</p>`:""}</div>`:""}`;
+}
+function tarjeta(l){
+  const p=piscina(l.piscinaId);
+  return `<article class="note">
+    ${plegable("c_"+l.id,cabecera(l),detalles(l))}
+    <label class="pay">${casilla(l)}<span>${l.pagado?"Pagado":"Marcar pagado"}${l.monto?" · "+esc(money(l.monto)):""}</span></label>
+    <div class="row">${!hecha(l)&&l.fecha<=hoy()?`<button class="primary" data-a="hecha" data-id="${esc(l.id)}">Ya la hice</button>`:""}
+    ${p&&!repite(p)?`<button data-a="repetir" data-id="${esc(l.id)}">Repetir cada ${esc(diaSemana(l.fecha))}</button>`:""}
+    <button data-a="editar" data-id="${esc(l.id)}">Editar</button><button data-a="reporte" data-id="${esc(l.id)}">Reporte de trabajo</button>${waCamino(l)}${waVisita(l)}</div></article>`;
+}
+
+const posicion = l => Number(numero(l.piscinaId).slice(1))||999;
+const enRuta = a => a.sort((x,y)=>posicion(x)-posicion(y)||(x.creada||0)-(y.creada||0));
+function tarjetaHoy(l){
+  const p=piscina(l.piscinaId), id=esc(l.id);
+  const wa=waVisita(l)||(p?.telefono?boton(p,"","WhatsApp"):"");
+  const mapa=p?.direccion?`<a class="mapa" href="${esc("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(p.direccion))}" target="_blank" rel="noopener">Cómo llegar</a>`:"";
+  return `<article class="note">
+    ${plegable("h_"+l.id,cabecera(l)+(l.monto?`<p class="muted">${esc(money(l.monto))}</p>`:""),detalles(l)+`<button data-a="editar" data-id="${id}">Editar</button>`)}
+    <div class="acciones">
+      ${waCamino(l).replace('class="wa"','class="wa ancho"')}
+      <button id="th_${id}" class="si-hecha" data-a="th" data-id="${id}" aria-pressed="${hecha(l)}">${hecha(l)?"✓ Hecha":"Hecha"}</button>
+      <button id="tp_${id}" class="si-paga" data-a="tp" data-id="${id}" aria-pressed="${!!l.pagado}">${l.pagado?"✓ Pagada":"Pagada"}</button>
+      ${wa}${mapa}
+      <button class="ancho" data-a="reporte" data-id="${id}">${tareasDe(l).length?`Reporte de trabajo ✓ (${tareasDe(l).length})`:"Reporte de trabajo"}</button>
+    </div></article>`;
+}
+function vHoy(){
+  const f=hoy(), lista=enRuta(visitas(f,f));
+  const porCobrar=lista.filter(l=>hecha(l)&&!l.pagado).reduce((s,l)=>s+(Number(l.monto)||0),0);
+  return `<h2>${esc(fecha(f))}</h2>
+  ${lista.length?`<p class="resumen">${lista.filter(hecha).length} de ${lista.length} hechas · ${esc(money(porCobrar))} por cobrar hoy</p>`:`<p class="empty">Hoy no tienes visitas.</p>`}
+  ${lista.map(tarjetaHoy).join("")}
+  <button class="primary big" data-a="nueva" data-f="${f}">+ Nueva nota</button>`;
+}
+
+function agrupar(){
+  const grupos=new Map(enOrden().map(p=>[p.id,{p,nombre:p.cliente,lista:turnos(p,"0000",hoy())}]));
+  limpiezas.forEach(l=>{ const k=piscina(l.piscinaId)?l.piscinaId:"x:"+nombreDe(l); if(!grupos.has(k)) grupos.set(k,{nombre:nombreDe(l),lista:[]}); grupos.get(k).lista.push(l); });
+  return grupos;
+}
+const deuda = a => a.filter(l=>hecha(l)&&!l.pagado).reduce((s,l)=>s+(Number(l.monto)||0),0);
+function vDeben(){
+  const lista=[...agrupar()].map(([k,g])=>({k,g,d:g.lista.filter(l=>hecha(l)&&!l.pagado).sort((a,b)=>a.fecha.localeCompare(b.fecha))}))
+    .filter(x=>x.d.length).sort((a,b)=>deuda(b.d)-deuda(a.d)||b.d.length-a.d.length);
+  if(!lista.length) return `<p class="empty">Nadie te debe. Todas las visitas hechas están pagadas.</p>`;
+  return `<p class="resumen">Total por cobrar: ${esc(money(lista.reduce((s,x)=>s+deuda(x.d),0)))}</p>
+  ${lista.map(({k,g,d})=>{const clave="d_"+k; return `<article class="record">
+    <div class="row between"><h3>${numero(k)}${esc(g.nombre)}</h3><h3>${esc(money(deuda(d)))}</h3></div>
+    <details data-det="${esc(clave)}" ${abiertos.has(clave)?"open":""}><summary id="s_${esc(clave)}"><span class="mas">${d.length} ${d.length===1?"visita sin pagar":"visitas sin pagar"}</span></summary>
+    <div class="extra">${d.map(l=>`<div class="visit">${casilla(l)}<div><p>${esc(fecha(l.fecha))}</p><p class="muted">${l.monto?esc(money(l.monto)):"Sin monto"}</p></div><button data-a="editar" data-id="${esc(l.id)}">Ver</button></div>`).join("")}</div></details>
+    ${waDeuda(g)}</article>`;}).join("")}`;
+}
+
+function vCalendario(){
+  const [y,m]=mes.split("-").map(Number);
+  const inicio=new Date(y,m-1,1).getDay(), total=new Date(y,m,0).getDate(), delMes=visitas(mes+"-01",mes+"-31");
+  let celdas="DLMMJVS".split("").map(d=>`<span class="dow" aria-hidden="true">${d}</span>`).join("")+"<span></span>".repeat(inicio);
+  for(let n=1;n<=total;n++){
+    const f=mes+"-"+String(n).padStart(2,"0");
+    const tags=delMes.filter(l=>l.fecha===f).map(l=>[estado(l)[0],(l.pagado?"✓":"")+nombreDe(l),nombreDe(l)+" "+estado(l)[1]]);
+    const todos=delMes.filter(l=>l.fecha===f), pagaron=todos.length>0&&todos.every(l=>l.pagado);
+    celdas+=`<button class="day${f===hoy()?" today":""}${pagaron?" allpaid":""}" id="d_${f}" data-a="dia" data-f="${f}" aria-pressed="${f===dia}" aria-label="${esc(fecha(f))}${tags.length?": "+esc(tags.map(t=>t[2]).join(", ")):""}${pagaron?". Todos pagaron":""}"><b>${n}</b>${tags.slice(0,2).map(([c,t])=>`<span class="tag ${c}">${esc(t)}</span>`).join("")}${tags.length>2?`<span class="tag">+${tags.length-2}</span>`:""}</button>`;
+  }
+  const delDia=enRuta(delMes.filter(l=>l.fecha===dia));
+  return `<section class="cal">
+    <div class="row between"><button id="ant" data-a="mes" data-n="-1" aria-label="Mes anterior">‹</button><h2>${esc(new Date(y,m-1,1).toLocaleDateString("es-MX",{month:"long",year:"numeric"}))}</h2><button id="sig" data-a="mes" data-n="1" aria-label="Mes siguiente">›</button></div>
+    <div class="grid">${celdas}</div>
+    <div class="row legend"><span class="tag paid">✓ Pagada</span><span class="tag done">Hecha</span><span class="tag plan">Programada</span><span>Día completo en verde: todos pagaron</span>${mes!==hoy().slice(0,7)||dia!==hoy()?`<button data-a="hoy">Ir a hoy</button>`:""}</div>
+  </section>
+  <h3 class="dia">${esc(fecha(dia))}</h3>
+  <button class="primary big" data-a="nueva" data-f="${dia}">+ Nueva nota</button>
+  ${delDia.map(tarjeta).join("")}
+  ${!delDia.length?`<p class="empty">No hay visitas para este día.</p>`:""}`;
+}
+
+const plegado = (clave,cabeza,dentro) => `<details class="fold" data-det="${esc(clave)}" ${abiertos.has(clave)?"open":""}><summary id="s_${esc(clave)}"><div>${cabeza}</div></summary><div class="extra">${dentro}</div></details>`;
+/* agrupa una lista ya ordenada por año (4 letras de la fecha) o por mes (7) */
+function porPeriodo(lista,largo){
+  const m=new Map();
+  lista.forEach(l=>{const k=l.fecha.slice(0,largo); if(!m.has(k)) m.set(k,[]); m.get(k).push(l);});
+  return [...m];
+}
+function resumen(a){
+  const n=a.filter(l=>l.pagado).length, d=deuda(a);
+  return `${a.length} ${a.length===1?"fecha":"fechas"} · ${n} ${n===1?"pagada":"pagadas"}${d?` · <b>Debe ${esc(money(d))}</b>`:""}`;
+}
+const filaRegistro = l => `<div class="visit">${casilla(l)}<div><p>${esc(fecha(l.fecha))}</p><p class="muted">${l.pagado?"Pagada":hecha(l)?"Hecha, sin pagar":l.fecha<hoy()?"Sin marcar":"Programada"}${l.monto?" · "+esc(money(l.monto)):""}${l.notas?" · "+esc(l.notas):""}</p>${tareasDe(l).length?`<p class="muted">Se hizo: ${esc(tareasDe(l).join(", "))}</p>`:""}${l.reporte?`<p class="muted">Comentario: ${esc(l.reporte)}</p>`:""}<button data-a="reporte" data-id="${esc(l.id)}">Reporte</button></div><button data-a="editar" data-id="${esc(l.id)}">Ver</button></div>`;
+
+function vRegistro(){
+  const grupos=agrupar();
+  const todos=[...grupos].filter(([k])=>!filtroC||k===filtroC);
+  const total=todos.reduce((s,[,g])=>s+deuda(g.lista),0);
+  const bloques=todos.map(([k,g])=>{
+    const filas=g.lista.filter(l=>!filtroP||(filtroP==="si")===!!l.pagado).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.creada||0)-(a.creada||0));
+    if(filtroP&&!filas.length) return "";
+    const prox=g.p&&repite(g.p)?visitas(sumar(hoy(),1),sumar(hoy(),60)).filter(l=>l.piscinaId===g.p.id).map(l=>l.fecha).sort()[0]:null;
+    const anios=porPeriodo(filas,4).map(([a,delAnio])=>plegado(`r_${k}_${a}`,`<h4>${esc(a)}</h4><p class="muted">${resumen(delAnio)}</p>`,
+      porPeriodo(delAnio,7).map(([m,delMesR])=>plegado(`r_${k}_${m}`,`<h4>${esc(parse(m+"-01").toLocaleDateString("es-MX",{month:"long"}))}</h4><p class="muted">${resumen(delMesR)}</p>`,delMesR.map(filaRegistro).join(""))).join(""))).join("");
+    return `<article class="record">${plegado("r_"+k,`<div><h3>${numero(k)}${esc(g.nombre)}</h3><p class="muted">${resumen(g.lista)}</p></div>`,
+      `${prox?`<p class="muted">Próxima: ${esc(fecha(prox))}</p>`:""}${waDeuda(g)}${anios||`<p class="empty">Sin visitas todavía.</p>`}`)}</article>`;
+  }).join("");
+  return `<label>Cliente<select id="fC"><option value="">Todos</option>${[...grupos].map(([k,g])=>`<option value="${esc(k)}" ${k===filtroC?"selected":""}>${numero(k)}${esc(g.nombre)}</option>`).join("")}</select></label>
+  <label>Mostrar<select id="fP"><option value="">Todas las fechas</option><option value="si" ${filtroP==="si"?"selected":""}>Solo pagadas</option><option value="no" ${filtroP==="no"?"selected":""}>Solo sin pagar</option></select></label>
+  <p><b>Por cobrar (visitas hechas): ${esc(money(total))}</b></p>
+  <p class="muted">Toca la flechita de un cliente, luego el año y el mes. Marca la casilla cuando te paguen.</p>
+  ${bloques||`<p class="empty">No hay visitas que mostrar.</p>`}`;
+}
+
+/* el número de cada cliente sigue el orden por día, de martes a lunes */
+const orden = p => repite(p)?(parse(p.inicio).getDay()+5)%7:7;
+const enOrden = () => porNombre().sort((a,b)=>orden(a)-orden(b));
+const numero = id => { const i=enOrden().findIndex(p=>p.id===id); return i<0?"":"#"+(i+1)+" "; };
+
+/* clientes agrupados por día de limpieza, de martes a lunes; al final los que no se repiten */
+const plano = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function vClientes(){
+  const lista=enOrden();
+  return `<button class="primary big" data-a="cliente">+ Nuevo cliente</button>`+(lista.length?`<label>Buscar cliente<input type="search" id="busca" value="${esc(busca)}" placeholder="Nombre, dirección o teléfono"></label>`+lista.map((p,i)=>{
+    const o=orden(p), nuevoDia=!i||orden(lista[i-1])!==o;
+    const info=`${p.direccion?`<p>${esc(p.direccion)}</p>`:""}${p.telefono?`<p>Tel. ${esc(p.telefono)}</p>`:""}
+    <p class="muted">${esc(repite(p)?"Se repite "+fraseRepite(repite(p),p.inicio):"No se repite")}${p.precio?" · "+esc(money(p.precio))+" por visita":""}</p>
+    ${p.notas?`<p class="text">${esc(p.notas)}</p>`:""}`;
+    return `${nuevoDia?`<h3 class="dia" data-grupo="${o}">${o===7?"Sin día fijo":esc(plural(diaSemana(p.inicio)))} (${lista.filter(x=>orden(x)===o).length})</h3>`:""}
+  <article class="note" data-o="${o}" data-q="${esc(plano([p.cliente,p.direccion,p.telefono].join(" ")))}">${plegable("p_"+p.id,`<h3>#${i+1} ${esc(p.cliente)}</h3>`,info)}
+  <div class="row"><button data-a="cliente" data-id="${esc(p.id)}">Editar</button><button data-a="ver" data-id="${esc(p.id)}">Ver registro</button>${p.telefono?boton(p,"","WhatsApp"):""}</div></article>`;}).join("")+`<p class="empty" id="nada" hidden>No se encontró ningún cliente.</p>`:`<p class="empty">Todavía no tienes clientes.</p>`);
+}
+function filtrar(){
+  const q=plano(busca.trim()), tarjetas=[...document.querySelectorAll("[data-q]")];
+  tarjetas.forEach(t=>t.hidden=!t.dataset.q.includes(q));
+  document.querySelectorAll("[data-grupo]").forEach(h=>h.hidden=!tarjetas.some(t=>!t.hidden&&t.dataset.o===h.dataset.grupo));
+  const n=$("#nada"); if(n) n.hidden=tarjetas.some(t=>!t.hidden);
+}
+
+function render(){
+  if(!rol) return;
+  const foco=document.activeElement?.id;
+  if(rol==="trabajador"){
+    if(!listo.r||!listo.t) return;
+    $("#main").innerHTML=vTrabajador();
+  }else{
+    if(!(listo.p&&listo.l)) return;
+    document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===vista));
+    $("#main").innerHTML={hoy:vHoy,calendario:vCalendario,deben:vDeben,registro:vRegistro,clientes:vClientes,equipo:vEquipo}[vista]();
+    if(vista==="clientes") filtrar();
+  }
+  if(foco) document.getElementById(foco)?.focus({preventScroll:true});
+}
+
+const salir = () => `<p class="muted">Entraste como ${esc(yo.email)}</p><button data-a="salir">Cerrar sesión</button>`;
+function vEquipo(){
+  return `<h2>Tus trabajadores</h2>
+  <p class="muted">Solo las cuentas de esta lista (y la tuya) pueden entrar.</p>
+  ${equipo.map(t=>`<article class="record"><h3>${esc(t.nombre)}</h3><p>${esc(t.id)}</p><div class="row"><button data-a="quitar" data-id="${esc(t.id)}">Quitar acceso</button></div></article>`).join("")||`<p class="empty">Todavía no agregas trabajadores.</p>`}
+  <button class="primary big" data-a="trabajador">+ Agregar trabajador</button>
+  <a class="wa" href="${esc("https://wa.me/?text="+encodeURIComponent("Abre este link en Safari o Chrome y entra con tu Gmail: "+location.origin+location.pathname))}" target="_blank" rel="noopener">Enviar link por WhatsApp</a>
+  <h2>Pasar datos</h2>
+  <label>Importar archivo de datos<input type="file" id="importar" accept=".json,application/json"></label>
+  ${salir()}`;
+}
+function formTrabajador(){
+  abrir(`<h2>Agregar trabajador</h2>
+  ${campo("Nombre","nombre","",'required maxlength="60" pattern=".*\\S.*"')}
+  ${campo("Su correo de Gmail","correo","",'type="email" required maxlength="120" autocapitalize="off"')}${pie(false)}`,
+  fd=>db.collection("equipo").doc(fd.get("correo").trim().toLowerCase()).set({nombre:fd.get("nombre").trim()}));
+}
+async function importar(archivo){
+  await guardar(async()=>{
+    const datos=JSON.parse(await archivo.text());
+    for(const c of ["piscinas","limpiezas"]) for(const {id,...d} of datos[c]||[]){
+      const r=db.collection(c).doc(id);
+      if(!(await r.get()).exists) await r.set(d);   /* no pisa lo que ya existe */
+    }
+  },"Datos importados");
+}
+
+/* ---------- pantalla del trabajador ---------- */
+const borradores = {};
+const dias = (a,b) => Math.round((parse(b)-parse(a))/864e5);
+const toca = (r,f) => (r.extras||[]).includes(f) || (!!r.repite && f>=r.inicio && dias(r.inicio,f)%r.repite===0 && !(r.movidas||[]).includes(f));
+function vTrabajador(){
+  const f=hoy(), lista=ruta.filter(r=>toca(r,f)).sort((a,b)=>a.numero-b.numero);
+  const enviado=r=>reportes.find(x=>x.id===r.id+"_"+f);
+  return `<h2>${esc(fecha(f))}</h2>
+  <p class="resumen">${lista.length?`${lista.filter(enviado).length} de ${lista.length} reportadas`:"Hoy no hay visitas."}</p>
+  ${lista.map(r=>{
+    const clave=r.id+"_"+f, x=enviado(r), v=borradores[clave]||x||{tareas:[],comentario:""}, estaAbierta=abiertos.has("t_"+clave);
+    return `<article class="note"><h3>${esc(r.cliente)}</h3>
+    ${r.direccion?`<p>${esc(r.direccion)}</p><a class="mapa" href="${esc("https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(r.direccion))}" target="_blank" rel="noopener">Cómo llegar</a>`:""}
+    ${r.notas?`<p class="text"><b>Recuerda:</b> ${esc(r.notas)}</p>`:""}
+    ${x?`<p><span class="pill paid">✓ Enviado por ${esc(x.nombre)}</span></p>`:""}
+    <details data-det="${esc("t_"+clave)}" ${estaAbierta?"open":""}><summary id="s_${esc(clave)}"><span class="mas">${x?"Ver o corregir reporte":"Llenar reporte"}</span></summary>
+    <form class="reporte" data-clave="${esc(clave)}" data-piscina="${esc(r.id)}" data-fecha="${f}">
+      <fieldset class="tareas"><legend>¿Qué se le hizo?</legend>${casillas(v.tareas||[])}</fieldset>
+      <label>Comentario (si es necesario)<textarea name="comentario" id="c_${esc(clave)}" maxlength="1000">${esc(v.comentario)}</textarea></label>
+      <button class="primary big">Guardar reporte</button>
+    </form></details></article>`;}).join("")}
+  ${salir()}`;
+}
+function anotar(form){
+  const fd=new FormData(form);
+  borradores[form.dataset.clave]={tareas:fd.getAll("tarea"),comentario:fd.get("comentario")};
+}
+async function enviarReporte(form){
+  const {clave,piscina:piscinaId,fecha:f}=form.dataset; anotar(form);
+  const b=borradores[clave];
+  if(!b.tareas.length&&!b.comentario.trim()) return toast("Marca al menos una casilla o escribe un comentario.");
+  form.querySelector("button").disabled=true;
+  const ok=await guardar(()=>db.collection("reportes").doc(clave).set({piscinaId,fecha:f,tareas:b.tareas,comentario:b.comentario.trim(),por:yo.email,nombre:yo.nombre,aplicado:false,creado:Date.now()}),
+    "Reporte enviado",()=>{delete borradores[clave]; abiertos.delete("t_"+clave);});
+  if(!ok) form.querySelector("button").disabled=false;
+  render();
+}
+
+/* ---------- jefe: copia la ruta para trabajadores y recibe sus reportes ---------- */
+const completos = {p:false,l:false,r:false};
+const enCurso = new Set();
+let cola = null;
+const fallo = () => banner("No se pudo sincronizar con los trabajadores. Revisa tu conexión.");
+function sincronizar(){
+  if(rol!=="jefe"||!(completos.p&&completos.l&&completos.r)) return;
+  clearTimeout(cola); cola=setTimeout(()=>{
+    const ayer=sumar(hoy(),-1);
+    for(const p of piscinas){
+      const suyas=limpiezas.filter(l=>l.piscinaId===p.id);
+      const d={cliente:p.cliente,direccion:p.direccion||"",notas:p.notas||"",numero:Number(numero(p.id).slice(1))||999,inicio:p.inicio||"",repite:repite(p),
+        extras:suyas.map(l=>l.fecha).filter(f=>f>=ayer).sort(),movidas:suyas.filter(l=>l.turno&&l.turno!==l.fecha&&l.turno>=ayer).map(l=>l.turno).sort()};
+      const antes=ruta.find(r=>r.id===p.id);
+      if(!antes||Object.keys(d).some(k=>JSON.stringify(d[k])!==JSON.stringify(antes[k]))) db.collection("ruta").doc(p.id).set(d).catch(fallo);
+    }
+    ruta.filter(r=>!piscina(r.id)).forEach(r=>db.collection("ruta").doc(r.id).delete().catch(fallo));
+  },400);
+}
+function recibir(){
+  if(rol!=="jefe"||!(completos.p&&completos.l)) return;
+  for(const x of reportes.filter(x=>!x.aplicado&&!enCurso.has(x.id))){
+    const p=piscina(x.piscinaId); if(!p) continue;
+    const l=limpiezas.find(l=>l.piscinaId===p.id&&l.fecha===x.fecha);
+    const base=l?cuerpo(l):{piscinaId:p.id,cliente:p.cliente,fecha:x.fecha,turno:x.fecha,notas:"",monto:p.precio??null,pagado:false,creada:x.creado};
+    const lote=db.batch();
+    lote.set(db.collection("limpiezas").doc(l?l.id:x.id),{...base,tareas:x.tareas,reporte:x.comentario,reportadoPor:x.nombre,hecha:true});
+    lote.update(db.collection("reportes").doc(x.id),{aplicado:true});
+    enCurso.add(x.id);
+    lote.commit().then(()=>toast("Reporte de "+x.nombre+": "+p.cliente),fallo).finally(()=>enCurso.delete(x.id));
+  }
+}
+
+/* formularios */
+const campo=(label,name,val,attrs="")=>`<label>${label}<input name="${name}" id="f_${name}" value="${esc(val)}" ${attrs}></label>`;
+const area=(label,name,val,ph)=>`<label>${label}<textarea name="${name}" id="f_${name}" maxlength="2000" placeholder="${ph}">${esc(val)}</textarea></label>`;
+const pie=editando=>`<div class="row between"><div>${editando?`<button type="button" id="del">Eliminar</button>`:""}</div><div class="row"><button type="button" id="cancel">Cancelar</button><button class="primary" id="ok">Guardar</button></div></div>`;
+function abrir(html,alGuardar,alBorrar){
+  const d=$("#dlg"); d.innerHTML=`<form>${html}</form>`; d.showModal();
+  const form=d.querySelector("form");
+  d.querySelector("#cancel").onclick=()=>d.close();
+  form.onsubmit=async e=>{e.preventDefault(); const b=d.querySelector("#ok"); b.disabled=true;
+    if(!await guardar(()=>alGuardar(new FormData(form)),"Guardado",()=>d.close())) b.disabled=false;};
+  const del=d.querySelector("#del");
+  if(del) del.onclick=async()=>{
+    if(!del.dataset.seguro){del.dataset.seguro=1;del.textContent="Toca otra vez para eliminar";return;}
+    del.disabled=true; if(!await guardar(alBorrar,"Eliminado",()=>d.close())) del.disabled=false;};
+  return form;
+}
+const num=v=>v===""||v===null?null:Number(v);
+const ref=(c,id)=>id?db.collection(c).doc(id):db.collection(c).doc();
+const cuerpo=({id,virtual,...resto}={})=>resto;
+const selRepite=v=>`<label>Se repite<select name="repite" id="f_repite">${[[0,"No se repite"],[7,"Cada semana"],[14,"Cada 2 semanas"]].map(([n,t])=>`<option value="${n}" ${n===v?"selected":""}>${t}</option>`).join("")}</select></label>`;
+
+function formCliente(id){
+  const p=piscina(id), v=p||{}, r=ref("piscinas",id);
+  const form=abrir(`<h2>${p?"Editar cliente":"Nuevo cliente"}</h2>
+  ${campo("Nombre","cliente",v.cliente,'required maxlength="80" pattern=".*\\S.*"')}
+  ${campo("Dirección","direccion",v.direccion,'maxlength="160"')}
+  ${campo("Teléfono de WhatsApp","telefono",v.telefono,'type="tel" maxlength="20" inputmode="tel" placeholder="10 dígitos"')}
+  <p class="muted">Si es de otro país, escríbelo con + y la clave del país.</p>
+  ${selRepite(repite(p))}
+  <div id="desde">${campo("Primer día de limpieza","inicio",v.inicio||hoy(),'type="date"')}<p class="muted" id="frase"></p></div>
+  ${campo("Precio por visita ($)","precio",v.precio,'type="number" min="0" step="0.01" inputmode="decimal"')}
+  ${area("Recordatorio","notas",v.notas,"Acceso, mascotas, dónde están las tabletas…")}${pie(!!p)}`,
+  fd=>r.set({...cuerpo(p),cliente:fd.get("cliente").trim(),direccion:fd.get("direccion").trim(),telefono:fd.get("telefono").trim(),repite:Number(fd.get("repite")),inicio:fd.get("inicio"),precio:num(fd.get("precio")),notas:fd.get("notas").trim()}),
+  async()=>{
+    for(const l of limpiezas.filter(l=>l.piscinaId===id)) await ref("limpiezas",l.id).set({...cuerpo(l),cliente:p.cliente});
+    await r.delete();
+  });
+  const e=form.elements;
+  const ver=()=>{const n=Number(e.repite.value); form.querySelector("#desde").hidden=!n; e.inicio.required=!!n; form.querySelector("#frase").textContent=n&&e.inicio.value?"Aparecerá "+fraseRepite(n,e.inicio.value)+".":"";};
+  form.addEventListener("input",ver); ver();
+}
+
+function formNota({id,pid,f}){
+  const l=buscar(id), guardada=l&&!l.virtual, nuevoRef=ref("piscinas");
+  const sel=l?l.piscinaId:pid||(piscinas.length===1?piscinas[0].id:"");
+  const huerfana=l&&!piscina(l.piscinaId);
+  const fch=l?.fecha||f||hoy();
+  const form=abrir(`<h2>${guardada?"Editar nota":"Nueva nota"}</h2>
+  <label>Cliente<select name="piscinaId" id="f_piscinaId" required>
+    ${huerfana?`<option value="${esc(l.piscinaId||"-")}" selected>${esc(nombreDe(l))}</option>`:`<option value="">Elige un cliente</option>`}
+    ${enOrden().map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${numero(p.id)}${esc(p.cliente)}</option>`).join("")}
+    <option value="+">+ Cliente nuevo</option></select></label>
+  <div id="nuevo" hidden>${campo("Nombre del cliente nuevo","nombre","",'maxlength="80" pattern=".*\\S.*"')}</div>
+  ${campo("Fecha","fecha",fch,'type="date" required')}
+  ${selRepite(repite(piscina(sel)))}<p class="muted" id="frase"></p>
+  ${area("Nota","notas",l?.notas,"Ej. Aspiré, limpié canastillas y puse 2 tabletas")}
+  ${campo("Cobro ($)","monto",l?l.monto:piscina(sel)?.precio,'type="number" min="0" step="0.01" inputmode="decimal"')}
+  <div class="row"><label class="check"><input type="checkbox" name="hecha" ${(guardada?hecha(l):fch<=hoy())?"checked":""}>Ya la hice</label>
+  <label class="pay"><input type="checkbox" class="box" name="pagado" ${l?.pagado?"checked":""}>Pagado</label></div>
+  ${pie(guardada)}`,
+  async fd=>{
+    let pidF=fd.get("piscinaId"), nombre=piscina(pidF)?.cliente||l?.cliente||"";
+    const fechaF=fd.get("fecha"), cada=Number(fd.get("repite")), p=piscina(pidF), mismo=l&&pidF===l.piscinaId;
+    if(pidF==="+"){
+      pidF=nuevoRef.id; nombre=fd.get("nombre").trim();
+      await nuevoRef.set({cliente:nombre,direccion:"",repite:cada,inicio:fechaF,precio:num(fd.get("monto")),notas:""});
+    }
+    const base=cuerpo(l); if(!mismo) delete base.turno;
+    const r=ref("limpiezas",guardada||mismo?l.id:undefined);
+    await r.set({...base,piscinaId:pidF,cliente:nombre,fecha:fechaF,notas:fd.get("notas").trim(),monto:num(fd.get("monto")),hecha:fd.has("hecha"),pagado:fd.has("pagado"),creada:l?.creada||Date.now()});
+    if(p&&cada!==repite(p)) await ref("piscinas",p.id).set({...cuerpo(p),repite:cada,inicio:fechaF});
+    dia=fechaF; mes=dia.slice(0,7); render();
+  },
+  ()=>ref("limpiezas",l.id).delete());
+  const e=form.elements;
+  const frase=()=>{const p=piscina(e.piscinaId.value), n=Number(e.repite.value);
+    form.querySelector("#frase").textContent=!n?(repite(p)?"Dejará de repetirse.":""):repite(p)===n?`Ya se repite ${fraseRepite(n,p.inicio)}. Para cambiar el día, edita al cliente.`:e.fecha.value?`Aparecerá ${fraseRepite(n,e.fecha.value)} a partir de esta fecha.`:"";};
+  e.piscinaId.onchange=()=>{const n=e.piscinaId.value==="+", p=piscina(e.piscinaId.value); form.querySelector("#nuevo").hidden=!n; e.nombre.required=n; e.repite.value=repite(p); if(!guardada) e.monto.value=p?.precio??""; frase();};
+  e.repite.onchange=frase;
+  e.fecha.onchange=()=>{if(!guardada) e.hecha.checked=e.fecha.value<=hoy(); frase();};
+  frase();
+}
+
+function cambiar(control,id,cambio){
+  const x=buscar(id); if(!x) return; control.disabled=true;
+  guardar(()=>ref("limpiezas",x.id).set({...cuerpo(x),...cambio(x),creada:x.creada||Date.now()}),"Actualizado").then(ok=>{control.disabled=false; if(!ok) render();});
+}
+function repetir(boton,id){
+  const x=buscar(id), p=x&&piscina(x.piscinaId); if(!p) return; boton.disabled=true;
+  guardar(()=>ref("piscinas",p.id).set({...cuerpo(p),repite:7,inicio:x.fecha}),"Se repetirá "+fraseRepite(7,x.fecha)).then(()=>boton.disabled=false);
+}
+
+document.addEventListener("click",ev=>{
+  const t=ev.target.closest("[data-v],[data-a]"); if(!t) return;
+  const {v,a,id,f,n}=t.dataset;
+  if(a==="entrar") return entrar();
+  if(a==="salir") return firebase.auth().signOut().then(()=>location.reload());
+  if(a==="reintentar") return location.reload();
+  if(rol!=="jefe"||!(listo.p&&listo.l)) return;
+  if(a==="trabajador") formTrabajador();
+  if(a==="quitar"){
+    if(!t.dataset.seguro){t.dataset.seguro=1;t.textContent="Toca otra vez para quitar";return;}
+    guardar(()=>db.collection("equipo").doc(id).delete(),"Acceso quitado");
+  }
+  if(v){vista=v;filtroC="";filtroP="";busca="";return render();}
+  if(a==="dia"){dia=f;render();}
+  if(a==="mes"){const [y,m]=mes.split("-").map(Number); mes=iso(new Date(y,m-1+Number(n),1)).slice(0,7); dia=mes===hoy().slice(0,7)?hoy():mes+"-01"; render();}
+  if(a==="hoy"){dia=hoy();mes=dia.slice(0,7);render();}
+  if(a==="nueva") formNota({pid:id,f});
+  if(a==="editar") formNota({id});
+  if(a==="cliente") formCliente(id);
+  if(a==="ver"){abiertos.add("r_"+id);vista="registro";filtroC=id;filtroP="";render();}
+  if(a==="hecha") cambiar(t,id,()=>({hecha:true}));
+  if(a==="repetir") repetir(t,id);
+  if(a==="reporte") formReporte(id);
+  if(a==="th") cambiar(t,id,x=>({hecha:!hecha(x)}));
+  if(a==="tp") cambiar(t,id,x=>({pagado:!x.pagado,...(x.virtual&&x.fecha<=hoy()?{hecha:true}:{})}));
+});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.id==="fC"){filtroC=t.value;if(filtroC)abiertos.add("r_"+filtroC);render();}
+  if(t.id==="fP"){filtroP=t.value;render();}
+  if(t.id==="importar"&&t.files[0]) importar(t.files[0]);
+  const rf=t.closest("form.reporte"); if(rf) anotar(rf);
+  if(t.dataset.pago) cambiar(t,t.dataset.pago,x=>({pagado:t.checked,...(x.virtual&&x.fecha<=hoy()?{hecha:true}:{})}));
+});
+
+document.addEventListener("input",e=>{if(e.target.id==="busca"){busca=e.target.value;filtrar();} const rf=e.target.closest("form.reporte"); if(rf) anotar(rf);});
+document.addEventListener("submit",e=>{if(e.target.matches("form.reporte")){e.preventDefault();enviarReporte(e.target);}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) render();});
+document.addEventListener("toggle",e=>{const k=e.target.dataset?.det; if(k) abiertos[e.target.open?"add":"delete"](k);},true);
+$("#dlg").addEventListener("close",()=>document.body.appendChild($("#toast")));
+function banner(t){const b=$("#banner");b.textContent=t||"";b.hidden=!t;}
+function escuchar(consulta,clave,poner){
+  consulta.onSnapshot({includeMetadataChanges:true},q=>{
+    poner(q.docs.map(d=>({...d.data(),id:d.id}))); listo[clave]=true;
+    if(!q.metadata.fromCache&&!q.metadata.hasPendingWrites) completos[clave]=true;
+    render(); recibir(); sincronizar();
+  },()=>banner("No se pudieron cargar los datos. Cierra y vuelve a abrir la app."));
+}
+const textos = a => Array.isArray(a)?a:[];
+function conectar(){
+  escuchar(db.collection("ruta"),"r",a=>ruta=a);
+  if(rol==="jefe"){
+    $("#menu").hidden=false;
+    escuchar(db.collection("piscinas"),"p",a=>piscinas=a.map(p=>({...p,cliente:String(p.cliente||"Sin nombre")})));
+    escuchar(db.collection("limpiezas"),"l",a=>limpiezas=a.map(l=>({...l,fecha:String(l.fecha||hoy())})));
+    escuchar(db.collection("equipo"),"e",a=>equipo=a);
+    escuchar(db.collection("reportes").where("aplicado","==",false),"x",a=>reportes=a);
+  }else{
+    escuchar(db.collection("reportes").where("fecha",">=",sumar(hoy(),-1)),"t",a=>reportes=a.map(x=>({...x,tareas:textos(x.tareas)})));
+  }
+}
+function pantalla(html){$("#main").innerHTML=`<div class="list entrar">${html}</div>`;}
+function entrar(){
+  const google=new firebase.auth.GoogleAuthProvider(); google.setCustomParameters({prompt:"select_account"});
+  firebase.auth().signInWithPopup(google).catch(e=>{
+    if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request") return;
+    toast(e.code==="auth/unauthorized-domain"?"Falta autorizar este link en Firebase."
+      :e.code==="auth/popup-blocked"?"El navegador bloqueó la ventana. Permite ventanas emergentes."
+      :"No se pudo entrar. Abre el link en Safari o Chrome.");
+  });
+}
+/* jefe = puede leer los clientes; trabajador = está en la lista del equipo */
+async function averiguarRol(u){
+  try{ await db.collection("piscinas").limit(1).get({source:"server"}); return "jefe"; }
+  catch(e){ if(e.code!=="permission-denied") throw e; }
+  try{
+    const d=await db.collection("equipo").doc(u.email).get({source:"server"});
+    if(d.exists){yo.nombre=String(d.data().nombre||u.email); return "trabajador";}
+  }catch(e){ if(e.code!=="permission-denied") throw e; }
+  return "";
+}
+if(!window.firebase) pantalla(`<p>No se pudo cargar. Revisa tu internet.</p><button data-a="reintentar">Reintentar</button>`);
+else{
+  firebase.initializeApp(CONFIG);
+  db=firebase.firestore(); db.settings({ignoreUndefinedProperties:true,merge:true});
+  let iniciado=false;
+  firebase.auth().onAuthStateChanged(async u=>{
+    if(!u) return pantalla(`<p>Entra con tu cuenta de Gmail.</p><button class="primary big" data-a="entrar">Entrar con Google</button>`);
+    if(iniciado) return; iniciado=true;
+    yo={email:u.email,nombre:u.displayName||u.email}; pantalla(`<p class="muted">Cargando…</p>`);
+    try{
+      rol=await averiguarRol(u);
+      if(rol) conectar(); else pantalla(`<h2>Sin acceso</h2><p>La cuenta ${esc(u.email)} no tiene permiso. Pide al jefe que la agregue.</p><button data-a="salir">Usar otra cuenta</button>`);
+    }catch(e){ pantalla(`<p>No se pudo conectar. Revisa tu internet.</p><button data-a="reintentar">Reintentar</button>`); }
+  });
+}
+</script>
+</body>
+</html>
